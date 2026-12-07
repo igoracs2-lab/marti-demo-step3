@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>МАРТИ — Дизайн-система</title>
+<meta name="description" content="Фирменная дизайн-система сайта «МАРТИ»: токены, палитра, типографика, фирменная геометрия и компоненты.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Обвязка страницы-гайда — не часть продуктовой системы */
+  body { background: var(--color-bg-soft); }
+  .ds-wrap { max-width: var(--container-xl); margin: 0 auto; padding: var(--space-8) var(--container-pad) var(--space-24); }
+  .ds-top {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+    flex-wrap: wrap; padding-bottom: var(--space-6); border-bottom: 1px solid var(--color-border);
+    margin-bottom: var(--space-10);
+  }
+  .ds-top img { height: 42px; width: auto; }
+  .ds-nav { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .ds-nav a {
+    font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--color-text-secondary);
+    padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill);
+    background: var(--color-surface); border: 1px solid var(--color-border);
+  }
+  .ds-nav a:hover { color: var(--color-primary); border-color: var(--color-primary-tint); }
+  .ds-intro { margin-bottom: var(--space-16); }
+  .ds-intro h1 { font-size: var(--fs-display-2); margin-bottom: var(--space-4); }
+  .ds-intro p { color: var(--color-text-muted); font-size: var(--fs-md); max-width: 760px; }
+  .ds-block { margin-bottom: var(--space-20); scroll-margin-top: var(--space-8); }
+  .ds-block__head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-6); }
+  .ds-block__head h2 { font-size: var(--fs-3xl); }
+  .ds-block__head span { font-size: var(--fs-xs); color: var(--color-text-faint); font-family: var(--font-mono); }
+  .ds-lead { color: var(--color-text-muted); font-size: var(--fs-sm); max-width: 720px; margin-bottom: var(--space-6); }
+  .ds-grid { display: grid; gap: var(--grid-gap); }
+  .ds-cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .ds-cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .ds-cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .ds-card {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--bevel-surface);
+  }
+  .ds-label { font-size: var(--fs-2xs); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: var(--ls-wide); color: var(--color-text-muted); margin-bottom: var(--space-3); }
+
+  /* Color swatches */
+  .swatch { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border); background: var(--color-surface); }
+  .swatch__chip { height: 76px; }
+  .swatch__meta { padding: var(--space-3) var(--space-4); }
+  .swatch__name { font-weight: var(--fw-bold); font-size: var(--fs-sm); }
+  .swatch__hex { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--color-text-muted); }
+
+  /* Type specimen */
+  .type-row { display: flex; align-items: baseline; gap: var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--color-border-soft); }
+  .type-row:last-child { border-bottom: 0; }
+  .type-row .type-meta { flex: 0 0 150px; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--color-text-muted); }
+  .type-row .type-sample { font-weight: var(--fw-extrabold); letter-spacing: var(--ls-tight); line-height: 1; }
+
+  /* Spacing / radius / shadow demos */
+  .space-demo { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; }
+  .space-demo .bar { background: var(--color-primary); border-radius: 3px; }
+  .space-demo .bar span { display: block; font-family: var(--font-mono); font-size: 9px; color: var(--color-text-muted); text-align: center; margin-top: 4px; }
+  .radius-demo { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+  .radius-demo .rd { width: 72px; height: 72px; background: var(--color-primary-soft); border: 1.5px solid var(--color-primary-tint); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+  .radius-demo .rd span { font-family: var(--font-mono); font-size: 9px; color: var(--color-text-muted); }
+  .shadow-demo { display: flex; gap: var(--space-6); flex-wrap: wrap; }
+  .shadow-demo .sd { width: 110px; height: 72px; background: var(--color-surface); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; color: var(--color-text-muted); }
+
+  .code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--color-primary); background: var(--color-primary-soft); padding: 2px 7px; border-radius: 5px; }
+  .ds-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+  .ds-ramp { display: flex; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--color-border); }
+  .ds-ramp > div { flex: 1; height: 56px; }
+
+  @media (max-width: 900px) {
+    .ds-cols-3, .ds-cols-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .ds-cols-2, .ds-cols-3, .ds-cols-4 { grid-template-columns: 1fr; }
+    .type-row { flex-direction: column; gap: var(--space-2); }
+    .type-row .type-meta { flex-basis: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="ds-wrap">
+
+  <div class="ds-top">
+    <a href="index.html"><img src="img/logo.png" alt="МАРТИ — натяжные потолки"></a>
+    <nav class="ds-nav">
+      <a href="#brand">Бренд</a>
+      <a href="#color">Цвет</a>
+      <a href="#type">Типографика</a>
+      <a href="#space">Отступы</a>
+      <a href="#radius">Радиусы</a>
+      <a href="#shadow">Тени</a>
+      <a href="#geometry">Геометрия</a>
+      <a href="#components">Компоненты</a>
+      <a href="#motion">Анимация</a>
+      <a href="index.html">← На сайт</a>
+    </nav>
+  </div>
+
+  <header class="ds-intro">
+    <h1>Дизайн-система «МАРТИ»</h1>
+    <p>Фундамент системы — логотип. Решётка скруглённых «панелей» знака задаёт геометрию интерфейса, пара «синий + лайм» — палитру, а мягкая фаска — характер поверхностей. Всё ниже подключено из <span class="code">tokens.css</span> и <span class="code">brand.css</span>.</p>
+  </header>
+
+  <!-- BRAND -->
+  <section class="ds-block" id="brand">
+    <div class="ds-block__head"><h2>Анализ бренда</h2><span>brand-dna</span></div>
+    <p class="ds-lead">Знак состоит из решётки скруглённых плиток в синих и лаймовых тонах с лёгким диагональным смещением. Из него выведены четыре принципа системы.</p>
+    <div class="ds-grid ds-cols-4">
+      <div class="ds-card">
+        <div class="ds-label">Форма</div>
+        <p style="font-size:var(--fs-sm);color:var(--color-text-secondary)">Скруглённый квадрат-панель — базовая единица. Радиус угла ≈ 22% стороны.</p>
+      </div>
+      <div class="ds-card">
+        <div class="ds-label">Ритм</div>
+        <p style="font-size:var(--fs-sm);color:var(--color-text-secondary)">Диагональное смещение плиток задаёт динамику сеток и раскладок.</p>
+      </div>
+      <div class="ds-card">
+        <div class="ds-label">Глубина</div>
+        <p style="font-size:var(--fs-sm);color:var(--color-text-secondary)">Мягкая фаска (верхний блик + нижняя тень) — как у объёмных плиток.</p>
+      </div>
+      <div class="ds-card">
+        <div class="ds-label">Цвет</div>
+        <p style="font-size:var(--fs-sm);color:var(--color-text-secondary)">Холодный синий — основа, лайм — акцент. Доля лайма ≈ 25%, как в знаке.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLOR -->
+  <section class="ds-block" id="color">
+    <div class="ds-block__head"><h2>Палитра</h2><span>--c-* · --color-*</span></div>
+    <p class="ds-lead">Цвета сняты пипеткой с оригинального логотипа. Компоненты используют только семантические токены.</p>
+
+    <div class="ds-label">Синий (primary)</div>
+    <div class="ds-ramp" style="margin-bottom:var(--space-6)">
+      <div style="background:var(--c-blue-950)"></div>
+      <div style="background:var(--c-blue-900)"></div>
+      <div style="background:var(--c-blue-800)"></div>
+      <div style="background:var(--c-blue-700)"></div>
+      <div style="background:var(--c-blue-600)"></div>
+      <div style="background:var(--c-blue-500)"></div>
+      <div style="background:var(--c-blue-400)"></div>
+      <div style="background:var(--c-blue-300)"></div>
+      <div style="background:var(--c-blue-200)"></div>
+      <div style="background:var(--c-blue-100)"></div>
+      <div style="background:var(--c-blue-050)"></div>
+    </div>
+
+    <div class="ds-label">Лайм (accent)</div>
+    <div class="ds-ramp" style="margin-bottom:var(--space-6)">
+      <div style="background:var(--c-lime-900)"></div>
+      <div style="background:var(--c-lime-800)"></div>
+      <div style="background:var(--c-lime-700)"></div>
+      <div style="background:var(--c-lime-600)"></div>
+      <div style="background:var(--c-lime-500)"></div>
+      <div style="background:var(--c-lime-400)"></div>
+      <div style="background:var(--c-lime-300)"></div>
+      <div style="background:var(--c-lime-200)"></div>
+      <div style="background:var(--c-lime-100)"></div>
+      <div style="background:var(--c-lime-050)"></div>
+    </div>
+
+    <div class="ds-label">Нейтральные</div>
+    <div class="ds-ramp" style="margin-bottom:var(--space-6)">
+      <div style="background:var(--c-ink-950)"></div>
+      <div style="background:var(--c-ink-900)"></div>
+      <div style="background:var(--c-ink-800)"></div>
+      <div style="background:var(--c-ink-700)"></div>
+      <div style="background:var(--c-ink-600)"></div>
+      <div style="background:var(--c-ink-500)"></div>
+      <div style="background:var(--c-ink-400)"></div>
+      <div style="background:var(--c-ink-300)"></div>
+      <div style="background:var(--c-ink-200)"></div>
+      <div style="background:var(--c-ink-100)"></div>
+      <div style="background:var(--c-ink-050)"></div>
+    </div>
+
+    <div class="ds-grid ds-cols-4" style="margin-top:var(--space-6)">
+      <div class="swatch"><div class="swatch__chip" style="background:var(--color-primary)"></div><div class="swatch__meta"><div class="swatch__name">Primary</div><div class="swatch__hex">--color-primary</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:var(--color-accent)"></div><div class="swatch__meta"><div class="swatch__name">Accent</div><div class="swatch__hex">--color-accent</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:var(--color-text)"></div><div class="swatch__meta"><div class="swatch__name">Text</div><div class="swatch__hex">--color-text</div></div></div>
+      <div class="swatch"><div class="swatch__chip" style="background:var(--color-bg-soft)"></div><div class="swatch__meta"><div class="swatch__name">Background soft</div><div class="swatch__hex">--color-bg-soft</div></div></div>
+    </div>
+  </section>
+
+  <!-- TYPE -->
+  <section class="ds-block" id="type">
+    <div class="ds-block__head"><h2>Типографика</h2><span>--fs-* · --fw-*</span></div>
+    <p class="ds-lead">Гарнитура Manrope — геометричная и округлая, созвучна начертанию знака. Заголовки — ExtraBold, текст — Regular/Medium.</p>
+    <div class="ds-card">
+      <div class="type-row"><div class="type-meta">--fs-6xl / 800</div><div class="type-sample" style="font-size:var(--fs-6xl)">МАРТИ</div></div>
+      <div class="type-row"><div class="type-meta">--fs-5xl / 800</div><div class="type-sample" style="font-size:var(--fs-5xl)">Натяжные потолки</div></div>
+      <div class="type-row"><div class="type-meta">--fs-4xl / 800</div><div class="type-sample" style="font-size:var(--fs-4xl)">Натяжные потолки</div></div>
+      <div class="type-row"><div class="type-meta">--fs-3xl / 800</div><div class="type-sample" style="font-size:var(--fs-3xl)">Натяжные потолки</div></div>
+      <div class="type-row"><div class="type-meta">--fs-2xl / 800</div><div class="type-sample" style="font-size:var(--fs-2xl)">Натяжные потолки</div></div>
+      <div class="type-row"><div class="type-meta">--fs-lg / 400</div><div style="font-size:var(--fs-lg);color:var(--color-text-secondary);line-height:var(--lh-normal)">Своё производство, монтаж за 3 часа и гарантия до 25 лет.</div></div>
+      <div class="type-row"><div class="type-meta">--fs-sm / 400</div><div style="font-size:var(--fs-sm);color:var(--color-text-muted);line-height:var(--lh-normal)">Бесплатный замер и честная цена — без скрытых доплат.</div></div>
+    </div>
+  </section>
+
+  <!-- SPACING -->
+  <section class="ds-block" id="space">
+    <div class="ds-block__head"><h2>Отступы</h2><span>--space-* (база 4px)</span></div>
+    <p class="ds-lead">Модульная шкала с шагом 4px — кратна размеру панели логотипа.</p>
+    <div class="ds-card">
+      <div class="space-demo">
+        <div><div class="bar" style="width:4px;height:4px"></div><span>1</span></div>
+        <div><div class="bar" style="width:8px;height:8px"></div><span>2</span></div>
+        <div><div class="bar" style="width:12px;height:12px"></div><span>3</span></div>
+        <div><div class="bar" style="width:16px;height:16px"></div><span>4</span></div>
+        <div><div class="bar" style="width:24px;height:24px"></div><span>6</span></div>
+        <div><div class="bar" style="width:32px;height:32px"></div><span>8</span></div>
+        <div><div class="bar" style="width:48px;height:48px"></div><span>12</span></div>
+        <div><div class="bar" style="width:64px;height:64px"></div><span>16</span></div>
+        <div><div class="bar" style="width:80px;height:80px"></div><span>20</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RADIUS -->
+  <section class="ds-block" id="radius">
+    <div class="ds-block__head"><h2>Радиусы</h2><span>--radius-*</span></div>
+    <p class="ds-lead">Скругления повторяют угол плитки знака.</p>
+    <div class="ds-card">
+      <div class="radius-demo">
+        <div class="rd" style="border-radius:var(--radius-xs)"><span>xs</span></div>
+        <div class="rd" style="border-radius:var(--radius-sm)"><span>sm</span></div>
+        <div class="rd" style="border-radius:var(--radius-md)"><span>md</span></div>
+        <div class="rd" style="border-radius:var(--radius-lg)"><span>lg</span></div>
+        <div class="rd" style="border-radius:var(--radius-xl)"><span>xl</span></div>
+        <div class="rd" style="border-radius:var(--radius-2xl)"><span>2xl</span></div>
+        <div class="rd" style="border-radius:var(--radius-pill);width:100px"><span>pill</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHADOW -->
+  <section class="ds-block" id="shadow">
+    <div class="ds-block__head"><h2>Тени и фаска</h2><span>--shadow-* · --bevel-*</span></div>
+    <p class="ds-lead">Мягкие тени задают глубину, фаска имитирует объёмную плитку.</p>
+    <div class="ds-card">
+      <div class="shadow-demo">
+        <div class="sd" style="box-shadow:var(--shadow-xs)">xs</div>
+        <div class="sd" style="box-shadow:var(--shadow-sm)">sm</div>
+        <div class="sd" style="box-shadow:var(--shadow-md)">md</div>
+        <div class="sd" style="box-shadow:var(--shadow-lg)">lg</div>
+        <div class="sd" style="box-shadow:var(--shadow-xl)">xl</div>
+        <div class="sd" style="box-shadow:var(--bevel-tile);background:linear-gradient(180deg,var(--c-blue-500),var(--c-blue-700));color:#fff">bevel</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GEOMETRY -->
+  <section class="ds-block" id="geometry">
+    <div class="ds-block__head"><h2>Фирменная геометрия</h2><span>brand.css</span></div>
+    <p class="ds-lead">Плитка — единица ритма. Из неё собраны декоративные кластеры, фоновые паттерны, маркеры и разделители.</p>
+    <div class="ds-grid ds-cols-3">
+      <div class="ds-card">
+        <div class="ds-label">Кластер плиток</div>
+        <div class="tiles tiles--rhythm tiles--tilt" style="--tile-size:30px">
+          <span class="tile"></span><span class="tile tile--accent"></span><span class="tile tile--bright"></span>
+          <span class="tile tile--deep"></span><span class="tile tile--bright"></span><span class="tile tile--accent-soft"></span>
+          <span class="tile tile--accent"></span><span class="tile tile--deep"></span><span class="tile"></span>
+        </div>
+      </div>
+      <div class="ds-card pattern-tiles">
+        <div class="ds-label">Паттерн «решётка»</div>
+        <p style="font-size:var(--fs-xs);color:var(--color-text-muted)">.pattern-tiles</p>
+      </div>
+      <div class="ds-card">
+        <div class="ds-label">Маркеры и разделители</div>
+        <div class="tile-dots" style="margin-bottom:var(--space-4)"><i></i><i></i><i></i></div>
+        <div class="tile-divider"><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPONENTS -->
+  <section class="ds-block" id="components">
+    <div class="ds-block__head"><h2>Компоненты</h2><span>style.css</span></div>
+    <p class="ds-lead">Кнопки, поля, карточки и бейджи используют токены и геометрию единообразно.</p>
+
+    <div class="ds-card" style="margin-bottom:var(--grid-gap)">
+      <div class="ds-label">Кнопки</div>
+      <div class="ds-row">
+        <button class="btn btn--primary">Основная</button>
+        <button class="btn btn--ghost">Вторичная</button>
+        <button class="btn btn--accent">Акцент</button>
+        <button class="btn btn--primary btn--lg">Крупная</button>
+        <button class="btn btn--primary btn--sm">Мелкая</button>
+      </div>
+    </div>
+
+    <div class="ds-grid ds-cols-2">
+      <div class="ds-card">
+        <div class="ds-label">Поля ввода</div>
+        <div class="lead-form">
+          <label class="field"><span>Как вас зовут</span><input class="input" type="text" placeholder="Имя"></label>
+          <label class="field"><span>Телефон</span><input class="input" type="tel" placeholder="+7 (___) ___-__-__"></label>
+        </div>
+      </div>
+      <div class="ds-card">
+        <div class="ds-label">Бейджи и маркеры</div>
+        <div class="ds-row" style="margin-bottom:var(--space-4)">
+          <span class="eyebrow">Производство с 2001</span>
+        </div>
+        <div class="ds-row">
+          <span class="tile-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/></svg></span>
+          <span class="tile-chip tile-chip--accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span class="tile-chip tile-chip--solid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-grid ds-cols-2" style="margin-top:var(--grid-gap)">
+      <article class="type-card">
+        <span class="type-card__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/></svg></span>
+        <h3>Карточка типа</h3>
+        <p>Спокойная поверхность без бликов — как качественная штукатурка.</p>
+        <span class="type-card__price">от 900 ₽/м²</span>
+      </article>
+      <aside class="calc-summary">
+        <span class="calc-summary__label">Ориентировочная стоимость</span>
+        <div class="calc-summary__price">17 100 – 20 700 ₽</div>
+        <p class="calc-summary__note">Не является точной сметой. Итоговая цена — после бесплатного замера.</p>
+        <dl class="calc-summary__breakdown">
+          <div><dt>Полотно · Матовый</dt><dd>16 200 ₽</dd></div>
+          <div><dt>Светильники · 4 шт</dt><dd>1 840 ₽</dd></div>
+        </dl>
+        <button class="btn btn--primary btn--block">Оставить телефон</button>
+      </aside>
+    </div>
+
+    <div class="ds-grid ds-cols-2" style="margin-top:var(--grid-gap)">
+      <div class="ds-card">
+        <div class="ds-label">Фильтры-чипы</div>
+        <div class="ds-row">
+          <button class="chip is-active">Все</button>
+          <button class="chip">Гостиная</button>
+          <button class="chip">Кухня</button>
+          <button class="chip">Спальня</button>
+        </div>
+      </div>
+      <div class="ds-card">
+        <div class="ds-label">Прогресс визарда</div>
+        <div class="wizard__progress"><span style="width:57%"></span></div>
+        <ol class="wizard__dots" style="margin-top:var(--space-4)">
+          <li class="is-done"></li><li class="is-done"></li><li class="is-done"></li>
+          <li class="is-active"></li><li></li><li></li><li></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOTION -->
+  <section class="ds-block" id="motion">
+    <div class="ds-block__head"><h2>Анимация</h2><span>--dur-* · --ease-*</span></div>
+    <p class="ds-lead">Спокойные, «пружинистые» переходы. Длительности — 80–640 мс, единые кривые для всего интерфейса.</p>
+    <div class="ds-grid ds-cols-4">
+      <div class="ds-card"><div class="ds-label">Fast</div><span class="code">160ms</span></div>
+      <div class="ds-card"><div class="ds-label">Normal</div><span class="code">240ms</span></div>
+      <div class="ds-card"><div class="ds-label">Slow</div><span class="code">400ms</span></div>
+      <div class="ds-card"><div class="ds-label">Slower</div><span class="code">640ms</span></div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
