@@ -1,0 +1,16 @@
+{
+  "name": "marti-demo-step3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Сайт МАРТИ: статический фронтенд + серверный приём заявок с модулем интеграции Яндекс Форм",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.18"
+  }
+}
