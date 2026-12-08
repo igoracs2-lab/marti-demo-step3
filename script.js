@@ -881,6 +881,25 @@
   }
 
   /* =========================================================
+     YANDEX MAP WIDGET — загрузка только после действия
+     (выбор не сохраняется: при новом визите карта снова не загружена)
+     ========================================================= */
+  var mapWidget = $('[data-map-widget]');
+  if (mapWidget) {
+    var mapIframe = mapWidget.querySelector('iframe[data-src]');
+    var mapLoadBtn = mapWidget.querySelector('[data-map-load]');
+    if (mapIframe && mapLoadBtn) {
+      mapLoadBtn.addEventListener('click', function () {
+        if (!mapIframe.getAttribute('src')) {
+          var mapSrc = mapIframe.getAttribute('data-src');
+          if (mapSrc) mapIframe.setAttribute('src', mapSrc);
+        }
+        mapWidget.classList.add('is-loaded');
+      });
+    }
+  }
+
+  /* =========================================================
      REVIEWS — реальные отзывы с Яндекс Карт
      ========================================================= */
   var reviewsList = $('#reviewsList');
