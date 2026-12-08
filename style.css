@@ -1345,16 +1345,44 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .contact-item a { display: block; font-size: var(--fs-base); font-weight: var(--fw-bold); color: var(--color-text); }
 .contact-item a:hover { color: var(--color-primary); }
 
-.contacts__map {
-  border-radius: var(--radius-md);
+.contacts__map-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--grid-gap);
+  margin-top: var(--grid-gap);
+  align-items: stretch;
+}
+.contacts__map-frame {
+  display: flex;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--color-border);
-  background:
-    linear-gradient(135deg, var(--color-primary-soft), var(--color-bg-soft));
+  background: var(--color-bg-soft);
+  box-shadow: var(--bevel-surface), var(--shadow-sm);
+  min-height: 360px;
 }
-.contacts__map-inner { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8); text-align: center; }
-.contacts__map-inner svg { width: 38px; height: 38px; color: var(--color-primary); }
-.contacts__map-inner p { font-weight: var(--fw-bold); }
+.contacts__map-frame iframe {
+  flex: 1 1 auto;
+  display: block;
+  width: 100%;
+  min-height: 360px;
+  border: 0;
+}
+.contacts__map-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  box-shadow: var(--bevel-surface), var(--shadow-sm);
+}
+.contacts__map-aside h3 { font-size: var(--fs-2xl); }
+.contacts__map-address { font-weight: var(--fw-bold); }
+.contacts__map-hours { color: var(--color-text-muted); font-size: var(--fs-sm); }
+.contacts__map-aside .btn { align-self: flex-start; margin-top: var(--space-2); }
 .contacts__socials { display: flex; gap: var(--space-3); }
 .contacts__socials a {
   display: flex;
@@ -1755,6 +1783,7 @@ label.consent-check input {
   .calc-wizard { grid-template-columns: 1fr; }
   .trust { grid-template-columns: 1fr; gap: var(--space-8); }
   .contacts { grid-template-columns: 1fr; }
+  .contacts__map-block { grid-template-columns: 1fr; }
   .extras { grid-template-columns: repeat(2, 1fr); }
   .review { flex-basis: 100%; }
   .reviews__dots { display: none; }
@@ -1803,6 +1832,9 @@ label.consent-check input {
   .calc__form,
   .calc__result,
   .contacts__form { padding: var(--space-6); }
+  .contacts__map-frame,
+  .contacts__map-frame iframe { min-height: 300px; }
+  .contacts__map-aside { padding: var(--space-6); }
   .types { grid-template-columns: 1fr; }
   .works {
     grid-template-columns: none;
