@@ -6,7 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/test-pricing.js"
+    "test": "node scripts/test-pricing.js && node scripts/test-consent.js && node scripts/test-retention.js",
+    "test:headless": "node scripts/test-headless.js"
   },
   "engines": {
     "node": ">=18"

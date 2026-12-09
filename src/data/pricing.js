@@ -47,7 +47,7 @@
         type: 'Тканевый',
         kind: 'tissue',
         surfaces: [],
-        rate: 1900,
+        rate: 2050,
         discount: true,
         manufacturer: 'PONGS',
         country: 'Германия',

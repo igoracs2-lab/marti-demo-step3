@@ -17,11 +17,17 @@ const { URL } = require('url');
 
 const yandexForms = require('./integrations/yandex-forms');
 const phoneValidator = require('./shared/phone');
+const leadStore = require('./shared/lead-store');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_BODY_BYTES = 32 * 1024;
-const LEADS_DIR = path.join(ROOT, 'var', 'leads');
+const LEADS_DIR = process.env.MARTI_LEADS_DIR
+  ? path.resolve(process.env.MARTI_LEADS_DIR)
+  : path.join(ROOT, 'var', 'leads');
+const RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const SUPPORTED_CONSENT_VERSIONS = new Set(['2026-12-09']);
+const CONSENT_AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -104,11 +110,15 @@ function validateLead(input) {
   const phoneResult = phoneValidator.checkRuPhone(input.phone);
   if (!phoneResult.valid) errors.push('phone');
 
-  const consentVersion = String(input.consentVersion || '').trim();
-  if (consentVersion.length < 1 || consentVersion.length > 64) errors.push('consentVersion');
+  const consentGiven = input.consentGiven === true;
+  if (!consentGiven) errors.push('consentGiven');
 
-  const consentAtMs = Date.parse(String(input.consentAt || ''));
-  if (Number.isNaN(consentAtMs)) errors.push('consentAt');
+  const consentVersion = String(input.consentVersion || '').trim();
+  if (!SUPPORTED_CONSENT_VERSIONS.has(consentVersion)) errors.push('consentVersion');
+
+  const consentAtRaw = String(input.consentAt || '');
+  const consentAtMs = Date.parse(consentAtRaw);
+  if (!CONSENT_AT_RE.test(consentAtRaw) || Number.isNaN(consentAtMs)) errors.push('consentAt');
 
   return {
     ok: errors.length === 0,
@@ -120,6 +130,7 @@ function validateLead(input) {
       title: String(input.title || '').slice(0, 200),
       comment: String(input.comment || '').slice(0, 2000),
       details: String(input.details || '').slice(0, 5000),
+      consentGiven,
       consentVersion,
       consentAt: Number.isNaN(consentAtMs) ? null : new Date(consentAtMs).toISOString()
     }
@@ -127,9 +138,7 @@ function validateLead(input) {
 }
 
 function persistLead(record) {
-  fs.mkdirSync(LEADS_DIR, { recursive: true });
-  const day = new Date().toISOString().slice(0, 10);
-  fs.appendFileSync(path.join(LEADS_DIR, day + '.jsonl'), JSON.stringify(record) + '\n', 'utf8');
+  return leadStore.persistLead(record, LEADS_DIR);
 }
 
 async function handleLead(req, res) {
@@ -203,28 +212,66 @@ function serveStatic(req, res, pathname) {
   });
 }
 
-const server = http.createServer((req, res) => {
-  let parsed;
+function createServer() {
+  return http.createServer((req, res) => {
+    let parsed;
+    try {
+      parsed = new URL(req.url, 'http://localhost');
+    } catch (err) {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Bad request');
+    }
+
+    if (parsed.pathname === '/api/lead') {
+      if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'Метод не поддерживается.' });
+      return handleLead(req, res);
+    }
+
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return serveStatic(req, res, parsed.pathname);
+    }
+
+    return sendJson(res, 405, { ok: false, error: 'Метод не поддерживается.' });
+  });
+}
+
+function runRetentionCleanup() {
   try {
-    parsed = new URL(req.url, 'http://localhost');
+    return leadStore.cleanupLeads({ dir: LEADS_DIR, logger: console });
   } catch (err) {
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-    return res.end('Bad request');
+    console.error('[lead-retention] cleanup failed: ' + (err.code || 'ERROR'));
+    return null;
   }
+}
 
-  if (parsed.pathname === '/api/lead') {
-    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'Метод не поддерживается.' });
-    return handleLead(req, res);
-  }
+let retentionTimer = null;
 
-  if (req.method === 'GET' || req.method === 'HEAD') {
-    return serveStatic(req, res, parsed.pathname);
-  }
+function startRetentionCleanup() {
+  if (retentionTimer) return retentionTimer;
+  runRetentionCleanup();
+  retentionTimer = setInterval(runRetentionCleanup, RETENTION_INTERVAL_MS);
+  if (retentionTimer.unref) retentionTimer.unref();
+  return retentionTimer;
+}
 
-  return sendJson(res, 405, { ok: false, error: 'Метод не поддерживается.' });
-});
+const server = createServer();
 
-server.listen(PORT, () => {
-  console.log('MARTI server: http://localhost:' + PORT);
-  console.log('Yandex Forms configured: ' + (yandexForms.isConfigured() ? 'yes' : 'no (stub mode)'));
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log('MARTI server: http://localhost:' + PORT);
+    console.log('Yandex Forms configured: ' + (yandexForms.isConfigured() ? 'yes' : 'no (stub mode)'));
+    startRetentionCleanup();
+  });
+}
+
+module.exports = {
+  createServer,
+  server,
+  validateLead,
+  persistLead,
+  runRetentionCleanup,
+  startRetentionCleanup,
+  LEADS_DIR,
+  RETENTION_INTERVAL_MS,
+  SUPPORTED_CONSENT_VERSIONS
+};

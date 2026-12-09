@@ -49,7 +49,7 @@ assert.equal(descor.name, 'Descor');
 assert.equal(descor.manufacturer, 'PONGS');
 assert.equal(descor.country, 'Германия');
 assert.equal(descor.warranty, '10 лет');
-assert.equal(descor.rate, 1900);
+assert.equal(descor.rate, 2050);
 assert.deepEqual(getSurfaces(descor), []);
 assert.equal(descor.kind, 'tissue');
 
@@ -139,27 +139,27 @@ assert.equal(result.discountApplied, true);
 
 /* Descor uses its own base rate */
 result = calculateCeiling(descor, 5);
-assert.equal(result.preDiscountSum, 9500);
-close(result.pricePerM2, 1900, 'descor area 5 rate');
-assert.equal(result.calculatedTotal, 9500);
+assert.equal(result.preDiscountSum, 10250);
+close(result.pricePerM2, 2050, 'descor area 5 rate');
+assert.equal(result.calculatedTotal, 10250);
 assert.equal(result.minApplied, true);
 assert.equal(result.finalTotal, 15300);
 
 result = calculateCeiling(descor, 18);
-assert.equal(result.preDiscountSum, 34200);
-close(result.pricePerM2, 1900, 'descor area 18 rate');
-assert.equal(result.calculatedTotal, 34200);
+assert.equal(result.preDiscountSum, 36900);
+close(result.pricePerM2, 2050, 'descor area 18 rate');
+assert.equal(result.calculatedTotal, 36900);
 assert.equal(result.discountApplied, false);
 
 result = calculateCeiling(descor, 35);
-assert.equal(result.preDiscountSum, 66500);
-close(result.pricePerM2, 1900 * 900 / 1400, 'descor area 35 rate');
-assert.equal(result.calculatedTotal, 42750);
+assert.equal(result.preDiscountSum, 71750);
+close(result.pricePerM2, 2050 * 900 / 1400, 'descor area 35 rate');
+assert.equal(result.calculatedTotal, 46125);
 assert.equal(result.discountApplied, true);
 
 result = calculateCeiling(descor, 100);
-close(result.pricePerM2, 1900 * 900 / 1400, 'descor area 100 rate');
-assert.equal(result.calculatedTotal, 122143);
+close(result.pricePerM2, 2050 * 900 / 1400, 'descor area 100 rate');
+assert.equal(result.calculatedTotal, 131786);
 
 /* Clipso */
 result = calculateCeiling(clipso, 5);

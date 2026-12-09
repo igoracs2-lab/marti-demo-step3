@@ -522,7 +522,7 @@
   /* =========================================================
      CONSENT (152-ФЗ) — отдельное согласие на обработку ПДн
      ========================================================= */
-  var CONSENT_VERSION = '2026-12-08';
+  var CONSENT_VERSION = '2026-12-09';
 
   /* Строка-подтверждение факта получения согласия:
      фиксируется вместе с заявкой (ст. 9 ч. 3 152-ФЗ). */
@@ -585,6 +585,7 @@
         name: name ? name.value.trim() : '',
         phone: phoneCheck.normalized || '',
         details: calcMessage(name ? name.value.trim() : '', phoneCheck.normalized || ''),
+        consentGiven: true,
         consentVersion: CONSENT_VERSION,
         consentAt: new Date().toISOString()
       };
@@ -775,6 +776,7 @@
         phone: phoneCheck.normalized || '',
         comment: comment ? comment.value.trim() : '',
         details: leadMessage(form, name ? name.value.trim() : '', phoneCheck.normalized || '', comment ? comment.value.trim() : ''),
+        consentGiven: true,
         consentVersion: CONSENT_VERSION,
         consentAt: new Date().toISOString()
       };
