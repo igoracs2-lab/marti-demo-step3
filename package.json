@@ -5,7 +5,8 @@
   "description": "Сайт МАРТИ: статический фронтенд + серверный приём заявок с модулем интеграции Яндекс Форм",
   "type": "commonjs",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node scripts/test-pricing.js"
   },
   "engines": {
     "node": ">=18"

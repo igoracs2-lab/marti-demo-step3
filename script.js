@@ -13,6 +13,7 @@
   var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
   var fmt = new Intl.NumberFormat('ru-RU');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pricingApi = window.MartiPricing;
 
   /* =========================================================
      LEAD SUBMISSION - единый механизм приёма заявок (сервер /api/lead)
@@ -152,13 +153,6 @@
   /* =========================================================
      CALCULATOR WIZARD
      ========================================================= */
-  var TARIFF = {
-    light: 460,          // светильник с установкой
-    chandelier: 1500,    // люстра с установкой
-    extraCorner: 300,    // доп. угол сверх нормы
-    freeCorners: 4,
-    pipe: 200            // обход трубы
-  };
   var STEP_TITLES = ['Тип полотна', 'Площадь', 'Углы', 'Освещение', 'Доп. элементы', 'Доп. услуги', 'Итог'];
   var TOTAL_STEPS = STEP_TITLES.length;
 
@@ -173,6 +167,7 @@
   var wizardSummary = $('#wizardSummary');
   var calcPrice = $('#calcPrice');
   var calcBreakdown = $('#calcBreakdown');
+  var calcMinNote = $('#calcMinNote');
 
   var areaRange = $('#calcAreaRange');
   var areaInput = $('#calcArea');
@@ -186,6 +181,9 @@
   var trashInput = $('#calcTrash');
   var designInput = $('#calcDesign');
   var materials = $$('input[name="material"]');
+  var surfacePicker = $('#surfacePicker');
+  var surfaceInputs = $$('input[name="surface"]');
+  var surfaceTissueNote = $('#surfaceTissueNote');
   var prevBtn = $('[data-wizard-prev]');
   var nextBtn = $('[data-wizard-next]');
   var submitBtn = $('[data-wizard-submit]');
@@ -197,15 +195,60 @@
     if (isNaN(v)) v = min;
     return Math.min(max, Math.max(min, v));
   }
-  function round100(v) { return Math.round(v / 100) * 100; }
+
+  function renderMaterialPrices() {
+    $$('[data-material-price]').forEach(function (el) {
+      var material = pricingApi.getMaterial(el.getAttribute('data-material-price'));
+      if (!material) return;
+      el.textContent = fmt.format(material.rate) + (el.getAttribute('data-price-suffix') || ' ₽');
+    });
+  }
 
   function selectedMaterial() {
     for (var i = 0; i < materials.length; i++) {
       if (materials[i].checked) {
-        return { rate: parseInt(materials[i].value, 10) || 900, name: materials[i].getAttribute('data-name') || 'Матовый' };
+        var selected = pricingApi.getMaterial(materials[i].value);
+        if (selected) return selected;
       }
     }
-    return { rate: 900, name: 'Матовый' };
+    return pricingApi.getMaterial('msd-classic');
+  }
+
+  function selectedSurface(material) {
+    var surfaces = material && material.surfaces ? material.surfaces : [];
+    if (!surfaces.length) return null;
+
+    for (var i = 0; i < surfaceInputs.length; i++) {
+      if (surfaces.indexOf(surfaceInputs[i].value) !== -1 && surfaceInputs[i].checked) {
+        return surfaceInputs[i].value;
+      }
+    }
+
+    for (var j = 0; j < surfaceInputs.length; j++) {
+      if (surfaces.indexOf(surfaceInputs[j].value) !== -1) {
+        surfaceInputs[j].checked = true;
+        return surfaceInputs[j].value;
+      }
+    }
+
+    return surfaces[0];
+  }
+
+  function syncSurfacePicker() {
+    var material = selectedMaterial();
+    var surfaces = material && material.surfaces ? material.surfaces : [];
+    var hasSurfaces = surfaces.length > 0;
+
+    if (surfacePicker) surfacePicker.hidden = !hasSurfaces;
+    if (surfaceTissueNote) surfaceTissueNote.hidden = hasSurfaces;
+
+    surfaceInputs.forEach(function (input) {
+      var available = hasSurfaces && surfaces.indexOf(input.value) !== -1;
+      input.disabled = !available;
+      if (input.parentElement) input.parentElement.hidden = !available;
+    });
+
+    if (hasSurfaces) selectedSurface(material);
   }
 
   function setError(msg) {
@@ -215,29 +258,27 @@
   }
 
   /* --- Price animation --- */
-  var priceState = { low: 17100, high: 20700, raf: null };
-  function renderPrice(low, high) {
-    if (calcPrice) calcPrice.textContent = fmt.format(low) + ' – ' + fmt.format(high) + ' ₽';
+  var priceState = { value: 0, raf: null };
+  function renderPrice(value) {
+    if (calcPrice) calcPrice.textContent = fmt.format(value) + ' ₽';
   }
-  function setPrice(low, high, animate) {
+  function setPrice(value, animate) {
+    value = Math.round(value);
     if (!calcPrice) return;
     if (!animate || reduceMotion || !window.requestAnimationFrame) {
-      renderPrice(low, high);
-      priceState.low = low; priceState.high = high;
+      renderPrice(value);
+      priceState.value = value;
       return;
     }
-    var startLow = priceState.low, startHigh = priceState.high;
+    var startValue = priceState.value;
     var start = performance.now(), dur = 320;
     if (priceState.raf) cancelAnimationFrame(priceState.raf);
     function frame(t) {
       var p = Math.min(1, (t - start) / dur);
       var e = 1 - Math.pow(1 - p, 3);
-      renderPrice(
-        Math.round((startLow + (low - startLow) * e) / 100) * 100,
-        Math.round((startHigh + (high - startHigh) * e) / 100) * 100
-      );
+      renderPrice(Math.round(startValue + (value - startValue) * e));
       if (p < 1) { priceState.raf = requestAnimationFrame(frame); }
-      else { priceState.low = low; priceState.high = high; }
+      else { priceState.value = value; }
     }
     priceState.raf = requestAnimationFrame(frame);
   }
@@ -248,8 +289,11 @@
     var corners = clamp(cornersInput ? cornersInput.value : 4, 4, 30);
     var lights = clamp(lightsInput ? lightsInput.value : 0, 0, 40);
     var pipes = clamp(pipesInput ? pipesInput.value : 0, 0, 10);
+    var surface = selectedSurface(m);
     return {
       material: m,
+      surface: surface,
+      surfaceLabel: surface || 'Тканевое полотно',
       area: area,
       corners: corners,
       lights: lights,
@@ -263,41 +307,45 @@
   }
 
   function computeTotals(s) {
-    var base = s.area * s.material.rate;
-    var lightsCost = s.lights * TARIFF.light;
-    var cornersCost = Math.max(0, s.corners - TARIFF.freeCorners) * TARIFF.extraCorner;
-    var pipesCost = s.pipes * TARIFF.pipe;
-    var chandelierCost = s.chandelier ? TARIFF.chandelier : 0;
-    var total = base + lightsCost + cornersCost + pipesCost + chandelierCost;
-    return {
-      base: base, lightsCost: lightsCost, cornersCost: cornersCost,
-      pipesCost: pipesCost, chandelierCost: chandelierCost,
-      low: round100(total * 0.95), high: round100(total * 1.15)
-    };
+    return pricingApi.calculateCeiling(s.material, s.area);
   }
 
   function renderBreakdown(s, t) {
     if (!calcBreakdown) return;
     var rows = [];
-    rows.push('<div><dt>Полотно · ' + s.material.name + '</dt><dd>' + fmt.format(t.base) + ' ₽</dd></div>');
-    if (t.lightsCost) rows.push('<div><dt>Светильники · ' + s.lights + ' шт</dt><dd>' + fmt.format(t.lightsCost) + ' ₽</dd></div>');
-    if (t.cornersCost) rows.push('<div><dt>Доп. углы · ' + Math.max(0, s.corners - TARIFF.freeCorners) + '</dt><dd>' + fmt.format(t.cornersCost) + ' ₽</dd></div>');
-    if (t.pipesCost) rows.push('<div><dt>Обход труб · ' + s.pipes + ' шт</dt><dd>' + fmt.format(t.pipesCost) + ' ₽</dd></div>');
-    if (t.chandelierCost) rows.push('<div><dt>Люстра</dt><dd>' + fmt.format(t.chandelierCost) + ' ₽</dd></div>');
+    rows.push('<div><dt>Материал</dt><dd>' + s.material.name + '</dd></div>');
+    rows.push('<div><dt>Поверхность</dt><dd>' + s.surfaceLabel + '</dd></div>');
+    rows.push('<div><dt>Площадь</dt><dd>' + s.area + ' м²</dd></div>');
+    rows.push('<div><dt>' + (t.discountApplied ? 'Цена за м² со скидкой' : 'Цена за м²') + '</dt><dd>' + fmt.format(Math.round(t.pricePerM2)) + ' ₽</dd></div>');
+    if (t.discountApplied) {
+      rows.push('<div><dt>Сумма до скидки</dt><dd>' + fmt.format(Math.round(t.preDiscountSum)) + ' ₽</dd></div>');
+      rows.push('<div><dt>Скидка за объём</dt><dd>−' + fmt.format(Math.round(t.discountAmount)) + ' ₽</dd></div>');
+    }
+    rows.push('<div><dt>Расчёт по площади</dt><dd>' + fmt.format(t.calculatedTotal) + ' ₽</dd></div>');
+    if (t.minApplied) rows.push('<div><dt>Минимальная стоимость заказа</dt><dd>' + fmt.format(t.minOrderTotal) + ' ₽</dd></div>');
+    rows.push('<div><dt>Предварительная стоимость</dt><dd>' + fmt.format(t.finalTotal) + ' ₽</dd></div>');
     calcBreakdown.innerHTML = rows.join('');
   }
 
-  function renderSummary(s) {
+  function renderSummary(s, t) {
     if (!wizardSummary) return;
     var rows = [
-      ['Полотно', s.material.name],
+      ['Материал', s.material.name],
+      ['Поверхность', s.surfaceLabel],
       ['Площадь', s.area + ' м²'],
-      ['Углы', s.corners + ' шт'],
-      ['Светильники', s.lights + ' шт']
+      ['Цена за м²', fmt.format(Math.round(t.pricePerM2)) + ' ₽']
     ];
-    if (s.chandelier) rows.push(['Люстра', 'да']);
-    if (s.pipes) rows.push(['Обход труб', s.pipes + ' шт']);
-    if (s.cornice) rows.push(['Карнизы', 'уточним']);
+    if (t.minApplied) rows.push(['Минимальная стоимость заказа', fmt.format(t.minOrderTotal) + ' ₽']);
+    rows.push(['Предварительная стоимость', fmt.format(t.finalTotal) + ' ₽']);
+    rows.push(['Углы', s.corners + ' шт']);
+    if (s.lights) rows.push(['Светильники', s.lights + ' шт']);
+
+    var elements = [];
+    if (s.chandelier) elements.push('люстра с установкой');
+    if (s.pipes) elements.push('обход труб — ' + s.pipes + ' шт');
+    if (s.cornice) elements.push('карнизы / скрытая гардина');
+    if (elements.length) rows.push(['Доп. элементы', elements.join(', ')]);
+
     var services = [];
     if (s.demontage) services.push('демонтаж');
     if (s.trash) services.push('вынос мусора');
@@ -318,9 +366,10 @@
     if (areaRange) areaRange.value = s.area;
     if (areaOut) areaOut.textContent = s.area + ' м²';
 
-    setPrice(t.low, t.high, animate);
+    setPrice(t.finalTotal, animate);
     renderBreakdown(s, t);
-    renderSummary(s);
+    renderSummary(s, t);
+    if (calcMinNote) calcMinNote.hidden = !t.minApplied;
   }
 
   /* --- Step navigation --- */
@@ -421,7 +470,15 @@
   [chandelierInput, corniceInput, demontageInput, trashInput, designInput].forEach(function (el) {
     if (el) el.addEventListener('change', function () { updateCalc(true); });
   });
-  materials.forEach(function (m) { m.addEventListener('change', function () { updateCalc(true); }); });
+  materials.forEach(function (m) {
+    m.addEventListener('change', function () {
+      syncSurfacePicker();
+      updateCalc(true);
+    });
+  });
+  surfaceInputs.forEach(function (input) {
+    input.addEventListener('change', function () { updateCalc(true); });
+  });
 
   function calcMessage(name, phone) {
     var s = readState();
@@ -436,18 +493,30 @@
     if (s.trash) services.push('вынос мусора');
     if (s.design) services.push('дизайн-проект освещения');
 
-    return [
+    var lines = [
       'Новая заявка с калькулятора',
       'Имя: ' + name,
       'Телефон: ' + phone,
-      'Тип полотна: ' + s.material.name,
+      'Материал: ' + s.material.name,
+      'Поверхность: ' + s.surfaceLabel,
       'Площадь: ' + s.area + ' м²',
-      'Количество углов: ' + s.corners,
-      'Светильники: ' + s.lights + ' шт',
-      'Доп. элементы: ' + (extras.length ? extras.join(', ') : 'нет'),
-      'Доп. услуги: ' + (services.length ? services.join(', ') : 'нет'),
-      'Ориентировочная сумма: ' + fmt.format(t.low) + ' – ' + fmt.format(t.high) + ' ₽'
-    ].join('\n');
+      'Цена за м²: ' + fmt.format(Math.round(t.pricePerM2)) + ' ₽'
+    ];
+
+    if (t.discountApplied) {
+      lines.push('Сумма до скидки: ' + fmt.format(Math.round(t.preDiscountSum)) + ' ₽');
+      lines.push('Скидка за объём: ' + fmt.format(Math.round(t.discountAmount)) + ' ₽');
+    }
+
+    lines.push('Предварительная стоимость потолка: ' + fmt.format(t.finalTotal) + ' ₽');
+    if (t.minApplied) lines.push('Применена минимальная стоимость заказа: ' + fmt.format(t.minOrderTotal) + ' ₽');
+    lines.push('Количество углов: ' + s.corners);
+    lines.push('Светильники: ' + s.lights + ' шт');
+    lines.push('Доп. элементы: ' + (extras.length ? extras.join(', ') : 'нет'));
+    lines.push('Доп. услуги: ' + (services.length ? services.join(', ') : 'нет'));
+    lines.push('Стоимость дополнительных работ рассчитывается индивидуально. Менеджер уточнит детали и сообщит итоговую стоимость после звонка.');
+
+    return lines.join('\n');
   }
 
   /* =========================================================
@@ -537,6 +606,8 @@
     });
   }
 
+  renderMaterialPrices();
+  syncSurfacePicker();
   if (wizard) showStep(1, false);
 
   /* =========================================================
@@ -740,7 +811,6 @@
     setText('#projectArea', work.getAttribute('data-area'));
     setText('#projectCeiling', CEILING_LABELS[work.getAttribute('data-ceiling')] || '—');
     setText('#projectMaterials', work.getAttribute('data-materials'));
-    setText('#projectPrice', work.getAttribute('data-price'));
     currentProjectTitle = work.getAttribute('data-title') || 'проект';
     openModal('project');
   }
@@ -915,15 +985,6 @@
   var reviewsRaf = 0;
   var reviewsResizeTimer = 0;
 
-  function plural(n, forms) {
-    var abs = Math.abs(n) % 100;
-    var last = abs % 10;
-    if (abs > 10 && abs < 20) return forms[2];
-    if (last > 1 && last < 5) return forms[1];
-    if (last === 1) return forms[0];
-    return forms[2];
-  }
-
   function initials(name) {
     var parts = String(name || '').replace(/\s+/g, ' ').trim().split(' ');
     var out = '';
@@ -1012,34 +1073,15 @@
     return figure;
   }
 
-  function renderReviewsSummary() {
+  function renderReviewsMeta() {
     if (!reviewsMeta) return;
-    if (!reviewsSummary) return;
-    var rating = typeof reviewsSummary.rating === 'number' ? reviewsSummary.rating : null;
-    var ratingsCount = reviewsSummary.ratingsCount || 0;
-    var reviewsCount = reviewsSummary.reviewsCount || 0;
-    if (rating === null && !ratingsCount && !reviewsCount) return;
+    if (!reviewsSummary || !reviewsSummary.orgUrl) return;
 
-    var ratingWrap = el('div', 'reviews__rating');
-    if (rating !== null) {
-      ratingWrap.appendChild(el('span', 'reviews__rating-value', String(rating).replace('.', ',')));
-      var star = el('span', 'reviews__rating-star', '★');
-      star.setAttribute('aria-hidden', 'true');
-      ratingWrap.appendChild(star);
-    }
-    var parts = [];
-    if (ratingsCount) parts.push(ratingsCount + ' ' + plural(ratingsCount, ['оценка', 'оценки', 'оценок']));
-    if (reviewsCount) parts.push(reviewsCount + ' ' + plural(reviewsCount, ['отзыв', 'отзыва', 'отзывов']));
-    if (parts.length) ratingWrap.appendChild(el('span', 'reviews__rating-count', parts.join(' · ')));
-    reviewsMeta.appendChild(ratingWrap);
-
-    if (reviewsSummary.orgUrl) {
-      var link = el('a', 'reviews__source-link', 'Смотреть на Яндекс Картах ↗');
-      link.href = reviewsSummary.orgUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      reviewsMeta.appendChild(link);
-    }
+    var link = el('a', 'reviews__source-link', 'Смотреть на Яндекс Картах ↗');
+    link.href = reviewsSummary.orgUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    reviewsMeta.appendChild(link);
   }
 
   var reviewPlaceholders = {
@@ -1049,7 +1091,7 @@
       title: 'Натяжные потолки «Марти»',
       subtitle: 'Архив отзывов 2014–2017 гг.',
       initials: 'ПК',
-      text: 'На портале «Правда клиентов» собраны отзывы о компании «Марти» из Щёлково за 2014–2017 годы. Актуальные отзывы и рейтинг доступны в карточке организации на портале.',
+      text: 'На портале «Правда клиентов» собраны отзывы о компании «Марти» из Щёлково за 2014–2017 годы. Актуальные отзывы доступны в карточке организации на портале.',
       cta: 'Открыть карточку на портале',
       url: 'https://pravda-klientov.ru/company/marti-2'
     },
@@ -1246,7 +1288,7 @@
     updateReviewsNav();
   }
 
-  renderReviewsSummary();
+  renderReviewsMeta();
   renderReviewsList();
   renderReviewPlaceholders();
 

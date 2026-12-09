@@ -13,7 +13,9 @@
 | `style.css`, `brand.css`, `tokens.css` | Стили и дизайн-токены |
 | `server.js` | Node.js-сервер: раздача статики + `POST /api/lead` |
 | `integrations/yandex-forms.js` | Модуль интеграции с API Яндекс Форм (заглушка) |
+| `src/data/pricing.js` | Тарифы, прогрессивная скидка и минимальный заказ |
 | `src/data/reviews.js` | Данные отзывов |
+| `scripts/test-pricing.js` | Проверки расчёта тарифов (`npm test`) |
 | `var/leads/*.jsonl` | Локальный журнал принятых заявок (PII, в `.gitignore`) |
 
 ## Поток заявки
@@ -85,6 +87,12 @@ npm start
 ```
 
 Открыть: http://localhost:3000
+
+Проверить расчёт тарифов:
+
+```bash
+npm test
+```
 
 ## Безопасность
 
