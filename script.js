@@ -20,7 +20,7 @@
      ========================================================= */
   var CALL_PHONE = '+7 (495) 999-49-02';
   var SUBMIT_ERROR = 'Не удалось отправить заявку. Попробуйте ещё раз через минуту или позвоните по номеру ' + CALL_PHONE + '.';
-  var LEAD_ENDPOINT = '/api/lead';
+  var LEAD_ENDPOINT = (typeof window.MARTI_LEAD_ENDPOINT === 'string' && window.MARTI_LEAD_ENDPOINT) ? window.MARTI_LEAD_ENDPOINT : '/api/lead';
 
   function sendLead(payload) {
     return fetch(LEAD_ENDPOINT, {
