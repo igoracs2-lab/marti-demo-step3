@@ -1830,6 +1830,68 @@ label.consent-check input {
   .reviews__portals { grid-template-columns: 1fr; }
 }
 
+
+/* ===========================================================
+   MARKETPLACES — МАРТИ на маркетплейсах
+   =========================================================== */
+.marketplaces-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--grid-gap);
+}
+
+.marketplaces-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-7) var(--space-6);
+  box-shadow: var(--bevel-surface);
+  transition: var(--transition-base);
+}
+
+.marketplaces-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.marketplaces-card__logo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 40px;
+  width: 100%;
+}
+
+.marketplaces-card__logo img {
+  max-height: 36px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.marketplaces-card__title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-extrabold);
+  margin: 0;
+  color: var(--color-text-strong);
+}
+
+.marketplaces-card__btn {
+  margin-top: auto;
+}
+
+@media (max-width: 640px) {
+  .marketplaces-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 820px) {
   .header__inner { height: var(--header-h); }
   .nav {
